@@ -18,6 +18,8 @@ import { ConfiguracionRetorno } from '@src/configuracion/retorno/configuracion.r
 import { toRespuestaEmpresa } from './util/toRespuestaEmpresa';
 import { EmpresaByLibroRetornoProps } from './dto/empresa.interface';
 import { insertarLibroLocalDefault } from '@src/dataBase/seed.libros';
+import { UserService } from '@src/user/user.service';
+import { Role } from '@src/auth/rol/rol.enum';
 
 @Injectable()
 export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa, DtoEmpresaCrear, DtoEmpresaEditar> {
@@ -26,7 +28,8 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
     @InjectDataSource() protected readonly dataSource: DataSource,
     protected readonly erroresService: ErroresService,
     protected readonly gatewayGateway: GatewayGateway,
-    private readonly precioService: PrecioEmpresaService
+    private readonly precioService: PrecioEmpresaService,
+    private readonly usuarioService: UserService,
 
   ) {
     super(empresaRepository, dataSource, erroresService, gatewayGateway)
@@ -70,7 +73,7 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
   ): Promise<RetornoGenericoServiceGet<EmpresaRetorno>> {
     try {
 
-      const rows:EmpresaByLibroRetornoProps[] = await qR.query(
+      const rows: EmpresaByLibroRetornoProps[] = await qR.query(
         `SELECT *, COUNT(le.id_libro) OVER() AS total
         FROM empresa e
         JOIN libro_empresa le ON le.id_empresa = e.id
@@ -127,7 +130,14 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
 
       return newEmpresa;
     } catch (er) {
-      throw this.erroresService.handleExceptions(er, `Error al intentar crear la empresa ${dto.nombre}`)
+      throw this.erroresService.handleExceptions(
+        this.erroresService.traducirConflicto(er, `Error al intentar crear la empresa ${dto.nombre}`, {
+          uq_empresa_email: 'Ya existe una empresa registrada con ese email.',
+          uq_empresa_nombre: 'Ya existe una empresa registrada con ese nombre.',
+          uq_empresa_telefono: 'Ya existe una empresa registrada con ese telefono.',
+        }),
+        `Error al intentar crear la empresa ${dto.nombre}`,
+      )
     }
   }
 
@@ -149,13 +159,16 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
         await insertarLibroLocalDefault(qR, newElemento.id);
       }
 
-      // Crear el primer usuario admin de la empresa en la misma transaccion.
-      // La contrasena se hashea en Postgres (pgcrypto), igual que en UserService.
-      await qR.manager.query(
-        `insert into usuario (nombre, email, password_hash, rol, id_empresa)
-         values ($1, $2, public.crypt($3, public.gen_salt('bf', 10)), 'admin', $4::uuid)`,
-        [dto.adminNombre, dto.adminEmail, dto.adminPassword, newElemento.id],
-      );
+      // Crear el primer usuario admin de la empresa en la misma transaccion,
+      // por la unica via de alta de usuarios: UserService.createUsuario ya
+      // hashea con pgcrypto. Sin role: Role.Admin el servicio lo daria de
+      // alta como operador.
+      await this.usuarioService.createUsuario({
+        nombre: dto.adminNombre,
+        email: dto.adminEmail,
+        password: dto.adminPassword,
+        role: Role.Admin,
+      }, newElemento.id, qR);
 
       const retorno = this.remplaceToReturn(newElemento);
       if (!retorno) throw new NotFoundException(`No se pudo crear la empresa ${dto.nombre}`);

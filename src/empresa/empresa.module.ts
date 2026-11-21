@@ -6,8 +6,8 @@ import { Empresa } from './entity/empresa.entity';
 import { AuthModule } from '@src/auth/auth.module';
 import { ErroresModule } from '@src/error/error.module';
 import { GateWayModule } from '@src/gateway/gateway.module';
-import { PrecioEmpresaService } from '@src/precio/precio_empresa.service';
 import { PrecioModule } from '@src/precio/precio.module';
+import { UserModule } from '@src/user/user.module';
 
 @Module({
   imports: [
@@ -18,6 +18,7 @@ import { PrecioModule } from '@src/precio/precio.module';
     forwardRef(() => ErroresModule),
     forwardRef(() => GateWayModule),
     forwardRef(() => PrecioModule),
+    forwardRef(() => UserModule),
   ],
   controllers: [EmpresaController],
   providers: [EmpresaService]
