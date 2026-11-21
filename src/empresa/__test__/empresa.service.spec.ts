@@ -6,6 +6,7 @@ import { EmpresaService } from '../empresa.service';
 import { ErroresService } from '@src/error/error.service';
 import { GatewayGateway } from '@src/gateway/gateway.gateway';
 import { PrecioEmpresaService } from '@src/precio/precio_empresa.service';
+import { UserService } from '@src/user/user.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { mockErrores } from 'test/mock/error.mocks';
 import { mockGateway } from 'test/mock/gateway.mocks';
@@ -26,6 +27,7 @@ describe('EmpresaService', () => {
         { provide: ErroresService, useValue: mockErrores },
         { provide: GatewayGateway, useValue: mockGateway },
         { provide: PrecioEmpresaService, useValue: {} },
+        { provide: UserService, useValue: {} },
       ],
     }).compile();
 

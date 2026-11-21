@@ -14,7 +14,7 @@ export class DtoEmpresaCrear extends BaseDto {
 
   @IsNotEmpty({ message: 'Debe proporcionar teléfono' })
   @IsString({ message: 'El telefono debe estar pasado en formato string' })
-  @IsPhoneNumber('AR', { message: 'Debe ser un número de teléfono válido con código de país' })
+  @IsPhoneNumber('AR', { message: 'Debe ser un número de teléfono válido de Argentina' })
   telefono!: string;
 
   // Datos del primer usuario admin de la empresa.

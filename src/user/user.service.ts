@@ -1,4 +1,4 @@
-import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { User } from './entity/user.entity';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, FindManyOptions, FindOneOptions, QueryRunner, Repository } from 'typeorm';
@@ -125,7 +125,10 @@ export class UserService {
       // Solo admin u operador. super_admin queda fuera del contrato y el RLS
       // tambien lo rechaza en pc_usuario_insert.
       const rol = datos.role === Role.Admin ? Role.Admin : Role.Operador;
-
+      // El hash se hace aca, en Postgres, y no con qR.manager.save: la entidad
+      // User mapea password_hash como varchar plano y no tiene @BeforeInsert,
+      // asi que save escribiria la contrasena sin cifrar y fc_login (crypt)
+      // no la podria verificar.
       const filas: User[] = await qR.manager.query(
         `insert into usuario (nombre, email, password_hash, rol, id_empresa)
          values ($1, $2, public.crypt($3, public.gen_salt('bf', 10)), $4, coalesce($5::uuid, fc_empresa_actual()))
@@ -145,8 +148,12 @@ export class UserService {
 
       return newUsuario;
     } catch (error) {
+      
       throw this.erroresService.handleExceptions(
-        this.traducirConflicto(error, `Ya existe un usuario con ese nombre o email`),
+        this.erroresService.traducirConflicto(error, `Ya existe un usuario con ese nombre o email`, {
+          uk_email: 'Ya existe un usuario con ese email',
+          uq_nombre: 'Ya existe un usuario con ese nombre en tu empresa',
+        }),
         `Error al intentar crear el dato ${datos.nombre} en usuario`
       )
     }
@@ -195,28 +202,13 @@ export class UserService {
       return actualizado;
     } catch (error) {
       throw this.erroresService.handleExceptions(
-        this.traducirConflicto(error, 'Ese email ya esta en uso'),
+        this.erroresService.traducirConflicto(error, 'Ese email ya esta en uso', {
+          uk_email: 'Ya existe un usuario con ese email',
+          uq_nombre: 'Ya existe un usuario con ese nombre en tu empresa',
+        }),
         `Error al intentar actualizar el dato con ${dto.id} de usuario`
       )
     }
-  }
-
-  /**
-   * Postgres devuelve 23505 ante un unique violado, que sin traducir sale como
-   * 500. `usuario` tiene `uq_nombre` (nombre + empresa) y `uk_email` (global),
-   * y ese es el error que un admin ve primero al dar de alta.
-   *
-   * Se devuelve un HttpException y no un ConflictException porque
-   * ErroresService reemplaza el mensaje de ConflictException por uno generico.
-   */
-  private traducirConflicto(error: any, mensaje: string): any {
-    if (error?.code === '23505') {
-      return new HttpException(
-        { status: HttpStatus.CONFLICT, message: mensaje, error: error.detail },
-        HttpStatus.CONFLICT,
-      );
-    }
-    return error;
   }
 
   /**

@@ -9,6 +9,7 @@ import type { CreateProp, RetornoGet, SelectedDeep } from './interface/base.inte
 import { DeletProp, EditarElementoControllerProp, RelationsKey } from './interface/base.interface';
 import type { RequestWithUser } from '@src/auth/dto/RequestWhitUser.interface';
 import { parsearPaginado } from '@src/utils/paginado';
+import { QueryRunner } from 'typeorm';
 
 /**
  * Controlador base genérico.
@@ -176,7 +177,7 @@ export abstract class BaseController<
     @Body() datos: CrearDto,
     @Request() req: RequestWithUser,
   ): Promise<EntidadDatoMapType[K]> {
-    const dto: CreateProp<CrearDto, K> & { qR: any } = {
+    const dto: CreateProp<CrearDto, K> & { qR:  QueryRunner } = {
       dto: datos,
       entidad: this.entidad,
       qR: req.queryRunner,
