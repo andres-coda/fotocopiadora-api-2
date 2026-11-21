@@ -1,6 +1,6 @@
 # Mapeo unificado de conflictos 23505 → 409
 
-**Estado**: en curso — T1-T4 verificados, T7-T9 (fix de bugs) corriendo
+**Estado**: cerrado (commit `e2646f1` en la rama `fix/conflicto-23505-alta-usuario`)
 **Repo**: `foto-api`
 **Origen**: dos implementaciones distintas del mismo mapeo de `unique violation`, con
 semántica distinta, una en `empresa.service` y otra en `user.service`.
@@ -98,28 +98,29 @@ detalle de `error.service` que obliga a cada service a inventar su workaround.
 - [x] **T5 — Verificación.** `npx tsc --noEmit` + `npx jest` sin regresiones contra la
       línea base. → **ok** (ver tabla de abajo)
 
-- [ ] **T6 — Commit de unidad de trabajo.** Pendiente: el usuario eligió cerrar con los
-      dos bugs corregidos dentro del mismo diff (ver T7-T9).
+- [x] **T6 — Commit de unidad de trabajo.** `e2646f1` en la rama nueva
+      `fix/conflicto-23505-alta-usuario` (creada desde `master`, que era la default).
+      10 archivos, +335/−35. Incluye tests y este documento junto con el comportamiento.
 
 ## Ampliación aprobada — T7-T9
 
 El usuario respondió **"Arreglar los 2 bugs y commitear todo"**, con lo que autorizó
 explícitamente los fixes que hasta ahora estaban fuera de alcance.
 
-- [ ] **T7 — Contraseña en plano.** Restaurar el `INSERT ... public.crypt($3,
+- [x] **T7 — Contraseña en plano.** Restaurado el `INSERT ... public.crypt($3,
       public.gen_salt('bf', 10))` en `user.service.createUsuario`, reemplazando
       `qR.manager.save(User, user)`. La entidad `User` mapea `password_hash` como
       `varchar` plano sin `@BeforeInsert`, así que `save` escribía la contraseña sin
       cifrar y `fc_login` (crypt) no podía verificarla.
 
-- [ ] **T8 — Doble insert.** Borrar el SQL crudo del primer admin en
-      `empresa.service.createDatoCx` y dejar **solo** `usuarioService.createUsuario`,
+- [x] **T8 — Doble insert.** Borrado el SQL crudo del primer admin en
+      `empresa.service.createDatoCx` y quedó **solo** `usuarioService.createUsuario`,
       ahora con `role: Role.Admin` (sin eso el servicio lo daría de alta como
-      `operador`). Queda sin usar `const user`. Mismo commit: import de `Role`.
+      `operador`). Quitado el `const user` sin usar. Import de `Role` agregado.
+      Grep `const user = await this.usuarioService.createUsuario` sin coincidencias.
 
-- [ ] **T9 — `empresa.service.spec.ts`.** El `TestingModule` no provee `UserService`
-      desde que se lo inyectó en el constructor → suite roja desde ese diff. Agregar
-      `{ provide: UserService, useValue: {} }`.
+- [x] **T9 — `empresa.service.spec.ts`.** Agregado `{ provide: UserService, useValue: {} }`
+      al `TestingModule`. La suite pasó de roja a verde.
 
 ## Rutas y delegación
 
@@ -145,18 +146,37 @@ TDD: no configurado para este repo en esta sesión; se corren los checks funcion
 | `grep "QueryFailedError\|ConflictException" src/empresa/` | sin coincidencias |
 | `grep "private traducirConflicto" src/user/user.service.ts` | sin coincidencias |
 | `npx jest src/error` | 9/9 (4 preexistentes + 5 nuevos) |
+| `npx tsc --noEmit` (final, tras T7-T9) | limpio, `TSC_EXIT=0` |
+| `npx jest` (final, tras T7-T9) | **2 suites rojas / 25 verdes**; **2 tests rojos / 111 verdes** (113 total) |
+| suites rojas finales | solo `user.controller` y `gateway.gateway` (preexistentes, falta `AuthService`, fuera de alcance) |
+| `empresa.service.spec` | **verde** (estaba roja por el `UserService` sin proveer) |
 
-## Pendiente fuera de alcance — dos bugs en el diff sin commitear
+**Resumen contra la línea base**: ninguna suite ni test empeoró; se reparó una suite
+(`empresa.service.spec`) y se agregaron 6 tests verdes (105 → 111).
 
-1. **`empresa.service.createDatoCx` inserta el admin dos veces.** El SQL crudo (línea
-   173) **y** `this.usuarioService.createUsuario(...)` (línea 182) insertan el mismo
-   email → viola `uk_email` → **el alta de empresa devuelve 409 siempre**. Además
-   `const user` queda sin usar.
+## Bugs encontrados de camino — resueltos en T7-T9
 
-2. **`user.service.createUsuario` guarda la contraseña en texto plano.** El diff
+Registrados acá porque el mismo diff los introdujo y la decisión de corregirlos fue
+explícita del usuario ("Arreglar los 2 bugs y commitear todo"). Ambos entran en `e2646f1`.
+
+1. **`empresa.service.createDatoCx` insertaba el admin dos veces.** El SQL crudo
+   **y** `this.usuarioService.createUsuario(...)` insertaban el mismo email → violaba
+   `uk_email` → **el alta de empresa devolvía 409 siempre**. Además `const user`
+   quedaba sin usar. → resuelto en T8.
+
+2. **`user.service.createUsuario` guardaba la contraseña en texto plano.** El diff
    reemplazó el `INSERT ... public.crypt($3, public.gen_salt('bf',10))` por
    `qR.manager.save(User, user)` y la entidad `User` no tiene `@BeforeInsert` ni
-   transformer. `fc_login` compara con `crypt()`, así que **el usuario creado no puede
-   loguearse**. `updateUsuario` y `seed.ts` sí hashean.
+   transformer. `fc_login` compara con `crypt()`, así que **el usuario creado no podía
+   loguearse**. `updateUsuario` y `seed.ts` sí hashean. → resuelto en T7.
 
-Ambos requieren decisión del usuario: no entran en esta unidad de trabajo.
+3. **`empresa.service.spec.ts` roja desde que se inyectó `UserService`** en el
+   constructor sin proveerlo en el `TestingModule`. → resuelto en T9.
+
+## Pendiente fuera de alcance
+
+- `src/user/__test__/user.controller.spec.ts` y `src/gateway/__test__/gateway.gateway.spec.ts`
+  siguen rojas: el `TestingModule` no provee `AuthService`. Son **preexistentes** — ya
+  estaban rojas en la línea base de esta tarea y no tienen relación con el mapeo de
+  conflictos. No se tocaron.
+
