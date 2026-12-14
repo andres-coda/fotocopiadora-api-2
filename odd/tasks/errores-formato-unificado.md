@@ -1,6 +1,6 @@
 # Formato unico de error de la API
 
-**Estado**: cerrado
+**Estado**: cerrado (commit `ee7076c` en la rama `fix/errores-formato-unificado`)
 **Repo**: `foto-api`
 **Rama**: `fix/errores-formato-unificado`
 
@@ -129,6 +129,7 @@ Si no se puede parsear, se usa el `detail` tal cual. Nunca se expone el SQL ni e
 | suites rojas preexistentes | `user.controller`, `gateway.gateway` (falta `AuthService`) |
 | `npx tsc --noEmit` (final) | limpio, `TSC_EXIT=0` |
 | `npx jest src/error` | 20/20 |
+| `git commit` | `ee7076c` (8 archivos) |
 | `npx jest` (final) | 25 suites verdes / 2 rojas; **122 verdes / 124** |
 | suites rojas finales | las mismas 2 preexistentes, sin relacion con el cambio |
 
