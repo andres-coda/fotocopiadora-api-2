@@ -124,7 +124,7 @@ export class PedidoService extends BaseService<typeof Entidad.PEDIDO, Pedido, Dt
 
       return pedido;
     } catch (er) {
-      throw this.erroresService.handleExceptions(er, `Error al intentar crear el elemento en la entidad`)
+      throw this.erroresService.handleExceptions(er, `Error al intentar crear el pedido`)
     }
   }
 

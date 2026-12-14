@@ -131,12 +131,15 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
       return newEmpresa;
     } catch (er) {
       throw this.erroresService.handleExceptions(
-        this.erroresService.traducirConflicto(er, `Error al intentar crear la empresa ${dto.nombre}`, {
-          uq_empresa_email: 'Ya existe una empresa registrada con ese email.',
-          uq_empresa_nombre: 'Ya existe una empresa registrada con ese nombre.',
-          uq_empresa_telefono: 'Ya existe una empresa registrada con ese telefono.',
-        }),
+        er,
         `Error al intentar crear la empresa ${dto.nombre}`,
+        {
+          mensajesPorConstraint: {
+            uq_empresa_email: 'Ya existe una empresa registrada con ese email.',
+            uq_empresa_nombre: 'Ya existe una empresa registrada con ese nombre.',
+            uq_empresa_telefono: 'Ya existe una empresa registrada con ese telefono.',
+          },
+        },
       )
     }
   }

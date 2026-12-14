@@ -498,7 +498,7 @@ export abstract class BaseService<
     } catch (error) {
       throw this.erroresService.handleExceptions(
         error,
-        `Error al intentar crear el elemento en la entidad`,
+        `Error al intentar crear el elemento (${entidad})`,
       );
     }
   }

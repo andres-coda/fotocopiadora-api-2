@@ -148,13 +148,15 @@ export class UserService {
 
       return newUsuario;
     } catch (error) {
-      
       throw this.erroresService.handleExceptions(
-        this.erroresService.traducirConflicto(error, `Ya existe un usuario con ese nombre o email`, {
-          uk_email: 'Ya existe un usuario con ese email',
-          uq_nombre: 'Ya existe un usuario con ese nombre en tu empresa',
-        }),
-        `Error al intentar crear el dato ${datos.nombre} en usuario`
+        error,
+        `Error al intentar crear el dato ${datos.nombre} en usuario`,
+        {
+          mensajesPorConstraint: {
+            uk_email: 'Ya existe un usuario con ese email',
+            uq_nombre: 'Ya existe un usuario con ese nombre en tu empresa',
+          },
+        },
       )
     }
   }
@@ -202,11 +204,14 @@ export class UserService {
       return actualizado;
     } catch (error) {
       throw this.erroresService.handleExceptions(
-        this.erroresService.traducirConflicto(error, 'Ese email ya esta en uso', {
-          uk_email: 'Ya existe un usuario con ese email',
-          uq_nombre: 'Ya existe un usuario con ese nombre en tu empresa',
-        }),
-        `Error al intentar actualizar el dato con ${dto.id} de usuario`
+        error,
+        `Error al intentar actualizar el dato con ${dto.id} de usuario`,
+        {
+          mensajesPorConstraint: {
+            uk_email: 'Ese email ya esta en uso',
+            uq_nombre: 'Ya existe un usuario con ese nombre en tu empresa',
+          },
+        },
       )
     }
   }
