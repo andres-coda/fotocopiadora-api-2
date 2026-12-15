@@ -129,7 +129,7 @@ export class LibroService {
         datos: newDatos
       }
     } catch (er) {
-      this.erroresService.handleExceptions(er, `Error al intentar la busqueda de ${busqueda}`);
+      throw this.erroresService.handleExceptions(er, `Error al intentar la busqueda de ${busqueda}`);
     }
   }
 
@@ -175,7 +175,7 @@ export class LibroService {
         datos: rows.map((r: RetornoVistaLibroCompletoProp) => toRespuestaLibroCompleto(r))
       }
     } catch (er) {
-      this.erroresService.handleExceptions(er, `Error al intentar la busqueda de libros con id ${id}`);
+      throw this.erroresService.handleExceptions(er, `Error al intentar la busqueda de libros con id ${id}`);
     }
   }
 
@@ -190,7 +190,7 @@ export class LibroService {
         datos: rows.map((r: RetornoVistaLibroCompletoProp) => toRespuestaLibroCompleto(r))
       }
     } catch (er) {
-      this.erroresService.handleExceptions(er, `Error al intentar la busqueda de ${busqueda}`);
+      throw this.erroresService.handleExceptions(er, `Error al intentar la busqueda de ${busqueda}`);
     }
   }
 
@@ -205,7 +205,7 @@ export class LibroService {
         datos: rows.map((r: RetornoVistaLibroProp) => toRespuestaLibro(r))
       }
     } catch (er) {
-      this.erroresService.handleExceptions(er, `Error al intentar la busqueda de ${busqueda}`);
+      throw this.erroresService.handleExceptions(er, `Error al intentar la busqueda de ${busqueda}`);
     }
   }
 
@@ -219,7 +219,7 @@ export class LibroService {
 
       return libro;
     } catch (er) {
-      this.erroresService.handleExceptions(er, `Error al intentar leer el libro de id ${id}`);
+      throw this.erroresService.handleExceptions(er, `Error al intentar leer el libro de id ${id}`);
     }
   }
 
@@ -233,7 +233,7 @@ export class LibroService {
 
       return row;
     } catch (er) {
-      this.erroresService.handleExceptions(er, `Error al intentar leer el libro de id ${id}`);
+      throw this.erroresService.handleExceptions(er, `Error al intentar leer el libro de id ${id}`);
     }
   }
 
@@ -256,7 +256,7 @@ export class LibroService {
 
       return libros;
     } catch (er) {
-      this.erroresService.handleExceptions(er, `Error al intentar leer los libros por ids`);
+      throw this.erroresService.handleExceptions(er, `Error al intentar leer los libros por ids`);
     }
   }
 
@@ -278,7 +278,7 @@ export class LibroService {
       }
 
     } catch (er) {
-      this.erroresService.handleExceptions(er, `Error al intentar leer la pagina de libros ${offset}`);
+      throw this.erroresService.handleExceptions(er, `Error al intentar leer la pagina de libros ${offset}`);
     }
   }
 
@@ -299,7 +299,7 @@ export class LibroService {
       }
 
     } catch (er) {
-      this.erroresService.handleExceptions(er, `Error al intentar leer la pagina de libros ${offset}`);
+      throw this.erroresService.handleExceptions(er, `Error al intentar leer la pagina de libros ${offset}`);
     }
   }
 
