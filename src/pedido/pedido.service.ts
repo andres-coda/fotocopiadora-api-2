@@ -65,7 +65,6 @@ export class PedidoService extends BaseService<typeof Entidad.PEDIDO, Pedido, Dt
       return row.resultado;
 
     } catch (er) {
-      console.dir(er, { depth: null });
       throw this.erroresService.handleExceptions(er, `Error al intentar crear el dato ${dto.importeTotal} en el registro de ${entidad}`)
     }
   }
