@@ -178,13 +178,22 @@ Respuesta HTTP:
 }
 ```
 
+## Limpieza posterior (fuera del alcance original)
+
+- **`bb1a825`** (commit del dueño del repo): las 14 llamadas a `handleExceptions` en
+  `src/libro/libro.service.ts` ahora llevan `throw`. Verificado: 0 sin `throw`.
+- **`90a5a25`**: se saco `console.dir(er, { depth: null })` del `catch` del alta de pedido
+  (`src/pedido/pedido.service.ts`). `tsc --noEmit` limpio; `jest` sin cambios
+  (26 verdes / 2 rojas preexistentes; 131/133).
+
 ## Pendiente fuera de alcance
 
 - `test/app.e2e-spec.ts` arma la app con `createNestApplication()` y no registra el filtro
   global, asi que ahi los errores siguen con el formato de Nest. Hoy ese spec solo prueba un
   `GET /` que responde 200, pero si crece hay que registrar el filtro o moverlo a un
   `APP_FILTER` en `ErroresModule`.
-- `src/libro/libro.service.ts`: nueve llamadas a `handleExceptions` sin `throw`. Funciona
-  porque el metodo es `never`, pero depende de ese contrato.
-- `src/pedido/pedido.service.ts`: `console.dir(er, { depth: null })` en el `catch` del alta.
+- `src/pedido/pedido.service.ts:64`: `console.log('resultado: ', row.resultado)` en el alta
+  exitosa (debug, ofrecido y no pedido).
+- `src/pedido/utils/toRespuestaPedido.ts:22`: `console.log(...)` en cada cambio de estado
+  (debug, ofrecido y no pedido).
 
