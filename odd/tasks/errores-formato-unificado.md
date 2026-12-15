@@ -1,6 +1,6 @@
 # Formato unico de error de la API
 
-**Estado**: cerrado (commit `ee7076c` en la rama `fix/errores-formato-unificado`)
+**Estado**: cerrado (commits `ee7076c` y `feat` del filtro global, rama `fix/errores-formato-unificado`)
 **Repo**: `foto-api`
 **Rama**: `fix/errores-formato-unificado`
 
@@ -80,6 +80,20 @@ El campo `error` se arma parseando el `detail` de Postgres
 (`Key (email)=(a@b.com) already exists.` -> `El valor 'a@b.com' de email ya esta registrado`).
 Si no se puede parsear, se usa el `detail` tal cual. Nunca se expone el SQL ni el stack.
 
+## Ampliacion: filtro global de excepciones
+
+El embudo cubre todo lo que pasa por un servicio. Lo que falla antes del controller
+(`ValidationPipe`) o fuera de el (guards, rutas inexistentes, bugs no atrapados) seguia con
+el formato de Nest. `ErrorApiFilter` (`src/error/error.filter.ts`), registrado con
+`app.useGlobalFilters` en `main.ts`, normaliza esos casos al mismo contrato:
+
+- Si el cuerpo ya trae `status` + `message` y no trae `statusCode`, es del embudo: pasa
+  intacto. Esa es la marca que evita el doble envoltorio.
+- `HttpException` de Nest: se mapea `statusCode` a `status` y `message` array de
+  `ValidationPipe` se aplana a `Error de validacion: a. b`.
+- Cualquier otra cosa: 500 `Error interno del servidor`; el stack va al log, nunca al cliente.
+- Contextos que no son HTTP (sockets) no escriben respuesta; solo se loguean.
+
 ## Alcance
 
 - **Si**: `src/error/error.service.ts`, `src/error/__test__/error.service.spec.ts`,
@@ -88,12 +102,12 @@ Si no se puede parsear, se usa el `detail` tal cual. Nunca se expone el SQL ni e
   la operacion: `src/base/base.service.ts` (`createDatoCx`) y `src/pedido/pedido.service.ts`
   (`createDatoCx`). Sin esos dos, el caso que origino el pedido seguia diciendo
   "crear el elemento en la entidad".
+- **Si (ampliacion)**: `src/error/error.filter.ts`, `src/error/__test__/error.filter.spec.ts`
+  y el registro en `src/main.ts`.
 - **No**: la firma de los ~180 call sites de `handleExceptions` (el tercer parametro es
   opcional, ninguno cambia).
 - **No**: controladores. No hace falta un `catch` en cada controller: el servicio ya es el
   primer `catch` y es el que tiene el contexto especifico.
-- **No** (decision aparte, sin resolver): filtro global de excepciones para que
-  `ValidationPipe` y los guards tambien salgan con este formato. Hoy no pasan por el embudo.
 
 ## Tareas
 
@@ -112,6 +126,12 @@ Si no se puede parsear, se usa el `detail` tal cual. Nunca se expone el SQL ni e
       `P0001`, codigo desconocido, y `statusPorDefecto`).
 - [x] **T5 — Verificacion.** `npx tsc --noEmit` limpio y `npx jest` sin regresiones contra la
       linea base.
+- [x] **T6 — Filtro global.** `ErrorApiFilter` con catch-all, marca `status` vs `statusCode`,
+      aplanado de validation, 500 sin detalle y guarda para contextos no HTTP. Registrado en
+      `main.ts`.
+- [x] **T7 — Tests del filtro.** 9 casos: 7 unitarios sobre `ArgumentsHost` mockeado y 2 de
+      integracion con una app Nest real (`ValidationPipe` + `supertest`) que prueban que el
+      filtro esta efectivamente enganchado.
 
 ## Rutas y delegacion
 
@@ -128,13 +148,13 @@ Si no se puede parsear, se usa el `detail` tal cual. Nunca se expone el SQL ni e
 | `npx jest` (linea base) | 25 suites verdes / 2 rojas; 111 verdes / 113 |
 | suites rojas preexistentes | `user.controller`, `gateway.gateway` (falta `AuthService`) |
 | `npx tsc --noEmit` (final) | limpio, `TSC_EXIT=0` |
-| `npx jest src/error` | 20/20 |
+| `npx jest src/error` (ampliacion) | 29/29 (20 del embudo + 9 del filtro) |
 | `git commit` | `ee7076c` (8 archivos) |
-| `npx jest` (final) | 25 suites verdes / 2 rojas; **122 verdes / 124** |
+| `npx jest` (final) | 26 suites verdes / 2 rojas; **131 verdes / 133** |
 | suites rojas finales | las mismas 2 preexistentes, sin relacion con el cambio |
 
-**Resumen contra la linea base**: ninguna suite ni test empeoro; +11 tests verdes
-(111 -> 122) y las 2 suites rojas son las mismas de antes.
+**Resumen contra la linea base**: ninguna suite ni test empeoro; +20 tests verdes
+(111 -> 131) y las 2 suites rojas son las mismas de antes.
 
 ## Ejemplo del resultado
 
@@ -158,10 +178,10 @@ Respuesta HTTP:
 
 ## Pendiente fuera de alcance
 
-- Filtro global de excepciones: `ValidationPipe` y los guards no pasan por el embudo, asi que
-  sus errores siguen con el formato de Nest (y `message` como array en el caso de validation).
-  El frontend ya tolera el array (`foto-app/src/servicio/hooks/useApi.ts`), pero no cumple el
-  contrato `{ status, message, error }`.
+- `test/app.e2e-spec.ts` arma la app con `createNestApplication()` y no registra el filtro
+  global, asi que ahi los errores siguen con el formato de Nest. Hoy ese spec solo prueba un
+  `GET /` que responde 200, pero si crece hay que registrar el filtro o moverlo a un
+  `APP_FILTER` en `ErroresModule`.
 - `src/libro/libro.service.ts`: nueve llamadas a `handleExceptions` sin `throw`. Funciona
   porque el metodo es `never`, pero depende de ese contrato.
 - `src/pedido/pedido.service.ts`: `console.dir(er, { depth: null })` en el `catch` del alta.
