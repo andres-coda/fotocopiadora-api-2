@@ -1,6 +1,6 @@
 # Formato unico de error de la API
 
-**Estado**: cerrado (commits `ee7076c` y `feat` del filtro global, rama `fix/errores-formato-unificado`)
+**Estado**: cerrado (commits `ee7076c` y `9f74efa` en la rama `fix/errores-formato-unificado`)
 **Repo**: `foto-api`
 **Rama**: `fix/errores-formato-unificado`
 
@@ -139,6 +139,7 @@ el formato de Nest. `ErrorApiFilter` (`src/error/error.filter.ts`), registrado c
 | --- | --- | --- |
 | T1-T4 | inline | un archivo de logica + su spec + 3 call sites mecanicos ya entendidos |
 | T5 | inline (comandos) | verificacion de la unidad |
+| T6-T7 | inline | filtro + spec + registro en main.ts, todo ya entendido |
 
 ## Verificacion
 
@@ -150,6 +151,7 @@ el formato de Nest. `ErrorApiFilter` (`src/error/error.filter.ts`), registrado c
 | `npx tsc --noEmit` (final) | limpio, `TSC_EXIT=0` |
 | `npx jest src/error` (ampliacion) | 29/29 (20 del embudo + 9 del filtro) |
 | `git commit` | `ee7076c` (8 archivos) |
+| `git commit` (ampliacion) | `9f74efa` (4 archivos) |
 | `npx jest` (final) | 26 suites verdes / 2 rojas; **131 verdes / 133** |
 | suites rojas finales | las mismas 2 preexistentes, sin relacion con el cambio |
 
