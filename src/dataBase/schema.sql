@@ -1793,7 +1793,7 @@ CREATE FUNCTION public.fc_libro_empresa_delete() RETURNS trigger
 -- Name: fc_login(character varying, character varying); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.fc_login(p_nombre character varying, p_pass character varying) RETURNS TABLE(id uuid, nombre character varying, rol character varying, id_empresa uuid)
+CREATE OR REPLACE FUNCTION public.fc_login(p_nombre character varying, p_pass character varying) RETURNS TABLE(id uuid, nombre character varying, rol character varying, id_empresa uuid)
     LANGUAGE plpgsql SECURITY DEFINER
     AS $$
         declare
@@ -1805,6 +1805,9 @@ CREATE FUNCTION public.fc_login(p_nombre character varying, p_pass character var
               into v_id, v_rol, v_id_empresa
               from usuario u
              where u.nombre = p_nombre
+               -- Un usuario dado de baja no puede iniciar sesion, aunque la
+               -- contrasena sea correcta.
+               and coalesce(u.deleted, false) = false
                -- crypt() devuelve null si el valor guardado no es un hash valido,
                -- y `null = null` no es true: si alguien quedara en texto plano,
                -- falla cerrado en vez de autenticar.
@@ -1817,6 +1820,137 @@ CREATE FUNCTION public.fc_login(p_nombre character varying, p_pass character var
             perform set_config('app.user_id', v_id::text, false);
 
             return query select v_id, p_nombre, v_rol, v_id_empresa;
+        end;
+        $$;
+
+
+--
+-- Name: fc_password_reset_solicitar(character varying, character varying, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE OR REPLACE FUNCTION public.fc_password_reset_solicitar(
+    p_email character varying,
+    p_codigo_hash character varying,
+    p_minutos integer
+) RETURNS TABLE(estado text, id_usuario uuid, nombre character varying, email character varying)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path = public, pg_temp
+    AS $$
+        declare
+            v_id uuid;
+            v_nombre varchar;
+            v_email varchar;
+            v_deleted boolean;
+            v_ultimo timestamp without time zone;
+        begin
+            -- FOR UPDATE serializa dos pedidos simultaneos para el mismo email.
+            select u.id, u.nombre, u.email, u.deleted
+              into v_id, v_nombre, v_email, v_deleted
+              from usuario u
+             where u.email = p_email
+             for update;
+
+            if v_id is null then
+                return query select 'no_existe'::text, null::uuid, null::varchar, null::varchar;
+                return;
+            end if;
+
+            if coalesce(v_deleted, false) then
+                return query select 'baja'::text, null::uuid, null::varchar, null::varchar;
+                return;
+            end if;
+
+            select max(r.fecha_creacion)
+              into v_ultimo
+              from password_reset r
+             where r.id_usuario = v_id;
+
+            if v_ultimo is not null and v_ultimo > now() - interval '60 seconds' then
+                return query select 'cooldown'::text, null::uuid, null::varchar, null::varchar;
+                return;
+            end if;
+
+            update password_reset r
+               set usado = true
+             where r.id_usuario = v_id
+               and r.usado = false;
+
+            insert into password_reset (id_usuario, codigo_hash, expira_en)
+            values (v_id, p_codigo_hash, now() + make_interval(mins => p_minutos));
+
+            return query select 'ok'::text, v_id, v_nombre, v_email;
+        end;
+        $$;
+
+
+--
+-- Name: fc_password_reset_confirmar(character varying, character varying, character varying); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE OR REPLACE FUNCTION public.fc_password_reset_confirmar(
+    p_email character varying,
+    p_codigo_hash character varying,
+    p_password character varying
+) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path = public, pg_temp
+    AS $$
+        declare
+            v_id uuid;
+            v_deleted boolean;
+            v_reset_id uuid;
+        begin
+            select u.id, u.deleted
+              into v_id, v_deleted
+              from usuario u
+             where u.email = p_email
+             for update;
+
+            if v_id is null or coalesce(v_deleted, false) then
+                return false;
+            end if;
+
+            select r.id
+              into v_reset_id
+              from password_reset r
+             where r.id_usuario = v_id
+               and r.usado = false
+               and r.expira_en > now()
+               and r.intentos < 5
+               and r.codigo_hash = p_codigo_hash
+             order by r.fecha_creacion desc
+             limit 1
+             for update;
+
+            if v_reset_id is null then
+                -- El codigo no coincide: suma un intento al codigo activo mas
+                -- reciente, si todavia queda alguno.
+                update password_reset r
+                   set intentos = r.intentos + 1
+                 where r.id = (
+                     select r2.id
+                       from password_reset r2
+                      where r2.id_usuario = v_id
+                        and r2.usado = false
+                        and r2.expira_en > now()
+                        and r2.intentos < 5
+                      order by r2.fecha_creacion desc
+                      limit 1
+                 );
+                return false;
+            end if;
+
+            update usuario u
+               set password_hash = public.crypt(p_password, public.gen_salt('bf', 10)),
+                   fecha_actualizacion = now()
+             where u.id = v_id;
+
+            update password_reset r
+               set usado = true
+             where r.id_usuario = v_id
+               and r.usado = false;
+
+            return true;
         end;
         $$;
 
@@ -2989,6 +3123,26 @@ CREATE TABLE public.usuario (
     CONSTRAINT ch_tipos_rol CHECK (((rol)::text = ANY ((ARRAY['super_admin'::character varying, 'admin'::character varying, 'operador'::character varying])::text[]))),
     CONSTRAINT ck_super_admin_empresa CHECK (((((rol)::text <> 'super_admin'::text) AND (id_empresa IS NOT NULL)) OR (((rol)::text = 'super_admin'::text) AND (id_empresa IS NULL))))
 );
+
+
+--
+-- Name: password_reset; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.password_reset (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    id_usuario uuid NOT NULL,
+    codigo_hash character varying(64) NOT NULL,
+    expira_en timestamp without time zone NOT NULL,
+    intentos integer DEFAULT 0 NOT NULL,
+    usado boolean DEFAULT false NOT NULL,
+    fecha_creacion timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT pk_password_reset PRIMARY KEY (id),
+    CONSTRAINT fk_password_reset_usuario FOREIGN KEY (id_usuario) REFERENCES public.usuario(id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_password_reset_usuario ON public.password_reset USING btree (id_usuario, fecha_creacion DESC);
+CREATE INDEX ix_password_reset_activo ON public.password_reset USING btree (id_usuario) WHERE (usado = false);
 
 
 --
@@ -5071,6 +5225,12 @@ ALTER TABLE public.stock ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.usuario ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: password_reset; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.password_reset ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: usuario_mensaje_fav; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -5081,6 +5241,22 @@ ALTER TABLE public.usuario_mensaje_fav ENABLE ROW LEVEL SECURITY;
 --
 
 GRANT USAGE ON SCHEMA public TO app_role;
+
+
+--
+-- Name: FUNCTION fc_password_reset_solicitar(character varying, character varying, integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.fc_password_reset_solicitar(character varying, character varying, integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.fc_password_reset_solicitar(character varying, character varying, integer) TO app_role;
+
+
+--
+-- Name: FUNCTION fc_password_reset_confirmar(character varying, character varying, character varying); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.fc_password_reset_confirmar(character varying, character varying, character varying) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.fc_password_reset_confirmar(character varying, character varying, character varying) TO app_role;
 
 
 --
