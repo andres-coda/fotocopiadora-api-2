@@ -2,7 +2,7 @@
 
 Base URL: `http://localhost:3000` (configurable por `BASE` en el front).
 
-Convención: todos los endpoints (salvo `/auth/login`) requieren `Authorization: Bearer <token>` (UsuarioGuard). Los guards adicionales se indican por endpoint.
+Convención: todos los endpoints (salvo `/auth/login`, `/auth/forgot-password` y `/auth/reset-password`) requieren `Authorization: Bearer <token>` (UsuarioGuard). Los guards adicionales se indican por endpoint.
 
 Leyenda de guards:
 - **U** = UsuarioGuard (autenticado)
@@ -15,6 +15,8 @@ Leyenda de guards:
 | Método | Ruta | Guard | Descripción |
 |---|---|---|---|
 | POST | `/auth/login` | — | Login con nombre y password. Devuelve JWT. |
+| POST | `/auth/forgot-password` | — | Solicita un código de recuperación por email. |
+| POST | `/auth/reset-password` | — | Cambia la contraseña con el código recibido. |
 | GET | `/auth/profile` | U | Perfil del usuario autenticado (payload del JWT). |
 
 ## Entidades que extienden Base (endpoints heredados)

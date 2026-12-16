@@ -4,6 +4,7 @@ import { LoginDto } from "./dto/auth.dto";
 import { AuthParcialDto } from "./dto/authParcial.dto";
 import type { RequestWithUser } from "./dto/RequestWhitUser.interface";
 import { UsuarioGuard } from "./guard/user.guard";
+import { ForgotPasswordDto, ResetPasswordDto } from "./dto/passwordReset.dto";
 
 @Controller('auth')
 export class AuthController {
@@ -14,6 +15,21 @@ export class AuthController {
   async signIn(@Body() dto: LoginDto): Promise<{ access_token: string }> {
     
     return this.authService.signIn(dto.nombre, dto.password);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('forgot-password')
+  async forgotPassword(
+    @Body() dto: ForgotPasswordDto,
+    @Request() req: RequestWithUser,
+  ): Promise<{ message: string }> {
+    return this.authService.forgotPassword(dto.email, req.queryRunner);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('reset-password')
+  async resetPassword(@Body() dto: ResetPasswordDto): Promise<{ message: string }> {
+    return this.authService.resetPassword(dto.email, dto.codigo, dto.nuevaPassword);
   }
 
   // UsuarioGuard verifica el JWT y puebla request.user con su payload
