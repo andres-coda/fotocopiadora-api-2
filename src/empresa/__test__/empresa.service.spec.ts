@@ -73,4 +73,28 @@ describe('EmpresaService', () => {
     expect(respuesta.datos[0]).toBeInstanceOf(EmpresaRetorno);
     expect(respuesta.datos[0]?.nombre).toBe('Fotocopia Norte');
   });
+
+  it('getEmpresasByLibro excluye eliminadas y devuelve total numerico', async () => {
+    const fila = {
+      id: 'empresa-1',
+      nombre: 'Fotocopia Norte',
+      telefono: '1234567890',
+      email: 'norte@foto.com',
+      total: '2',
+    };
+    const queryMock = jest.fn(async (_sql: string, _params?: unknown[]) => [fila]);
+    const qrConQuery = { query: queryMock } as unknown as QueryRunner;
+
+    const respuesta = await service.getEmpresasByLibro('libro-1', 10, 5, qrConQuery);
+
+    expect(queryMock).toHaveBeenCalledTimes(1);
+    const [sql, params] = queryMock.mock.calls[0];
+    expect(sql).toContain('e.deleted = false');
+    expect(sql).toContain('le.deleted = false');
+    expect(params).toEqual(['libro-1', 10, 5]);
+    expect(respuesta.total).toBe(2);
+    expect(respuesta.datos).toHaveLength(1);
+    expect(respuesta.datos[0]).toBeInstanceOf(EmpresaRetorno);
+    expect(respuesta.datos[0]?.nombre).toBe('Fotocopia Norte');
+  });
 });

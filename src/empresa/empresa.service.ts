@@ -77,13 +77,15 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
         FROM empresa e
         JOIN libro_empresa le ON le.id_empresa = e.id
         WHERE le.id_libro = $1
+          AND e.deleted = false
+          AND le.deleted = false
         ORDER BY nombre, id
         LIMIT $2 OFFSET $3`,
         [id, limite, offset],
       );
 
       return {
-        total: rows[0]?.total ?? 0,
+        total: Number(rows[0]?.total ?? 0),
         datos: rows.map((r) => this.remplaceToReturn(r)).filter(r => r != undefined),
       }
     } catch (er) {
