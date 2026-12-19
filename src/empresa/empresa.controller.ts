@@ -25,6 +25,57 @@ export class EmpresaController extends BaseController<typeof Entidad.EMPRESA, Em
   }
 
   /**
+   * Listado y búsqueda paginada de fotocopiadoras.
+   * Con `q` de 3+ caracteres filtra por nombre con ILIKE parcial.
+   * Sin `q` o con menos de 3 caracteres devuelve el listado completo.
+   */
+  @Get()
+  @HttpCode(200)
+  async buscar(
+    @Query('q') busqueda: string | undefined,
+    @Query('pagina') paginaQuery: string | undefined,
+    @Query('limite') limiteQuery: string | undefined,
+    @Request() req: RequestWithUser,
+  ): Promise<RetornoGenericoControllerGet<EmpresaRetorno>> {
+    const { pagina, limite, offset } = parsearPaginado(paginaQuery, limiteQuery);
+
+    if (!busqueda || busqueda.length < 3) {
+      const datoRetorno = await this.baseService.getDatoCx({
+        entidadError: this.entidadError,
+        relaciones: this.relacionesGenerales ?? this.relaciones,
+        selected: this.selectedGeneral ?? this.selected,
+        orden: this.orden,
+        limite,
+        offset,
+        qR: req.queryRunner,
+      });
+
+      return {
+        total: datoRetorno.total,
+        limite,
+        pagina,
+        datos: datoRetorno.datos,
+        query: busqueda ?? '',
+      };
+    }
+
+    const retorno = await this.empresaService.buscarEmpresas(
+      busqueda,
+      limite,
+      offset,
+      req.queryRunner,
+    );
+
+    return {
+      total: retorno.total,
+      limite,
+      pagina,
+      datos: retorno.datos,
+      query: busqueda,
+    };
+  }
+
+  /**
    * Vista de la empresa del usuario autenticado.
    * Se declara antes del GET ':id' heredado del BaseController para que la
    * ruta fija no sea capturada por el parametro.

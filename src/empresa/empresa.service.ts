@@ -36,8 +36,7 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
   }
 
   /**
-   * Búsqueda flexible de empresas usando fc_busqueda_empresa() de la BD.
-   * Detecta automáticamente si la búsqueda es por nombre o teléfono.
+   * Búsqueda paginada por nombre (ILIKE parcial).
    */
   async buscarEmpresas(
     busqueda: string,
@@ -50,7 +49,7 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
       const criterio: FindManyOptions<Empresa> = this.crearCriterio<FindManyOptions>({
         relaciones: [EMPRESA_RELATIONS],
         selected: EMPRESA_SELECTED,
-        where: { nombre: ILike(busqueda) },
+        where: { nombre: ILike(`%${busqueda}%`), deleted: false },
         limite,
         offset
       });

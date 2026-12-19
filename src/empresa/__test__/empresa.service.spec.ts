@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
-import { DataSource, QueryRunner, Repository } from 'typeorm';
+import { DataSource, FindManyOptions, ILike, QueryRunner, Repository } from 'typeorm';
 import { Empresa } from '../entity/empresa.entity';
 import { EmpresaService } from '../empresa.service';
 import { ErroresService } from '@src/error/error.service';
@@ -12,12 +12,18 @@ import { mockErrores } from 'test/mock/error.mocks';
 import { mockGateway } from 'test/mock/gateway.mocks';
 import { createMockRepository } from 'test/mock/repo.mocks';
 import { createMockDataSource, createMockQueryRunner } from 'test/mock/qR.mock';
+import { EmpresaRetorno } from '../retorno/empresa.retorno';
 
 describe('EmpresaService', () => {
   let service: EmpresaService;
+  let qr: jest.Mocked<QueryRunner>;
+  let findAndCount: jest.Mock<(entity: unknown, options?: FindManyOptions<Empresa>) => Promise<[Empresa[], number]>>;
 
   beforeEach(async () => {
     const qrMock = createMockQueryRunner<Empresa>();
+    findAndCount = jest.fn();
+    (qrMock.manager as unknown as { findAndCount: typeof findAndCount }).findAndCount = findAndCount;
+    qr = qrMock.qr;
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -39,5 +45,32 @@ describe('EmpresaService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('buscarEmpresas filtra por nombre con ILIKE parcial y excluye eliminadas', async () => {
+    const empresa = {
+      id: '1',
+      nombre: 'Fotocopia Norte',
+      telefono: '123456',
+      email: 'norte@foto.com',
+      deleted: false,
+    } as Empresa;
+
+    let criterio: FindManyOptions<Empresa> | undefined;
+    findAndCount.mockImplementation(async (_entity, options) => {
+      criterio = options;
+      return [[empresa], 1];
+    });
+
+    const respuesta = await service.buscarEmpresas('foto', 10, 5, qr);
+
+    expect(findAndCount).toHaveBeenCalledWith(Empresa, expect.anything());
+    expect(criterio?.take).toBe(10);
+    expect(criterio?.skip).toBe(5);
+    expect(criterio?.where).toEqual({ nombre: ILike('%foto%'), deleted: false });
+    expect(respuesta.total).toBe(1);
+    expect(respuesta.datos).toHaveLength(1);
+    expect(respuesta.datos[0]).toBeInstanceOf(EmpresaRetorno);
+    expect(respuesta.datos[0]?.nombre).toBe('Fotocopia Norte');
   });
 });
