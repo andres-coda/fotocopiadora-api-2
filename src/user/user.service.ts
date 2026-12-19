@@ -66,7 +66,7 @@ export class UserService {
         datos, total
       }
     } catch (error) {
-      throw this.erroresService.handleExceptions(error, `Error al intentar leer todos los usuarios de la empresa ${id}`)
+      throw this.erroresService.handleExceptions(error, `Error al intentar leer todos los usuarios de la fotocopiadora ${id}`)
     }
   }
 
@@ -154,7 +154,7 @@ export class UserService {
         {
           mensajesPorConstraint: {
             uk_email: 'Ya existe un usuario con ese email',
-            uq_nombre: 'Ya existe un usuario con ese nombre en tu empresa',
+            uq_nombre: 'Ya existe un usuario con ese nombre en tu fotocopiadora',
           },
         },
       )
@@ -209,7 +209,7 @@ export class UserService {
         {
           mensajesPorConstraint: {
             uk_email: 'Ese email ya esta en uso',
-            uq_nombre: 'Ya existe un usuario con ese nombre en tu empresa',
+            uq_nombre: 'Ya existe un usuario con ese nombre en tu fotocopiadora',
           },
         },
       )

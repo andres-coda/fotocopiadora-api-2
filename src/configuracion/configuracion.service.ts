@@ -39,7 +39,7 @@ export class ConfiguracionService {
       const dato: Configuracion = await this.getEntityOrFail(qR, idEmpresa);
       return this.toRetorno(dato);
     } catch (error) {
-      throw this.erroresService.handleExceptions(error, 'Error al intentar leer la configuracion de la empresa');
+      throw this.erroresService.handleExceptions(error, 'Error al intentar leer la configuracion de la fotocopiadora');
     }
   }
 
@@ -73,7 +73,7 @@ export class ConfiguracionService {
 
       return this.toRetorno(actualizada);
     } catch (error) {
-      throw this.erroresService.handleExceptions(error, 'Error al intentar editar la configuracion de la empresa');
+      throw this.erroresService.handleExceptions(error, 'Error al intentar editar la configuracion de la fotocopiadora');
     }
   }
 
@@ -83,7 +83,7 @@ export class ConfiguracionService {
    * id_empresa = NULL por constraint, asi que no tiene configuracion propia.
    */
   private async getEntityOrFail(qR: QueryRunner, idEmpresa?: string | null): Promise<Configuracion> {
-    if (!idEmpresa) throw new NotFoundException('El usuario no tiene una empresa asociada');
+    if (!idEmpresa) throw new NotFoundException('El usuario no tiene una fotocopiadora asociada');
 
     const datos: Configuracion[] = await qR.manager.find(Configuracion, {
       where: { idEmpresa },
@@ -91,7 +91,7 @@ export class ConfiguracionService {
       relations: { sede: true, datoCobro: true, msjPedidoTomado: true, msjPedidoRetirado: true },
     });
     const dato: Configuracion | undefined = datos[0];
-    if (!dato) throw new NotFoundException('No se encontro la configuracion de la empresa');
+    if (!dato) throw new NotFoundException('No se encontro la configuracion de la fotocopiadora');
 
     return dato;
   }

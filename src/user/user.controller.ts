@@ -49,7 +49,7 @@ export class UserController {
     @Query('limite') limiteQuery: string | undefined,
     @Request() req: RequestWithUser,
   ): Promise<RetornoGenericoControllerGet<User>> {
-    if(!id ) throw new NotFoundException('Requiere seleccionar una empresa para obtener sus usuarios')
+    if(!id ) throw new NotFoundException('Requiere seleccionar una fotocopiadora para obtener sus usuarios')
     const { pagina, limite, offset } = parsearPaginado(paginaQuery, limiteQuery);
 
     const retorno = await this.userService.getUsuariosByEmpresa({ id, qR: req.queryRunner, limite, offset });

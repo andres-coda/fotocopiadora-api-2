@@ -61,7 +61,7 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
         datos: datos.map((r) => this.remplaceToReturn(r)).filter(r => r != undefined),
       }
     } catch (er) {
-      throw this.erroresService.handleExceptions(er, `Error al buscar empresas`);
+      throw this.erroresService.handleExceptions(er, `Error al buscar fotocopiadoras`);
     }
   }
 
@@ -88,7 +88,7 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
         datos: rows.map((r) => this.remplaceToReturn(r)).filter(r => r != undefined),
       }
     } catch (er) {
-      throw this.erroresService.handleExceptions(er, `Error al buscar empresas`);
+      throw this.erroresService.handleExceptions(er, `Error al buscar fotocopiadoras`);
     }
   }
 
@@ -104,17 +104,17 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
       );
       return dato;
     } catch (er) {
-      throw this.erroresService.handleExceptions(er, `Error al intentar leer la empresa ${id} desde vw_empresa_completa`);
+      throw this.erroresService.handleExceptions(er, `Error al intentar leer la fotocopiadora ${id} desde vw_empresa_completa`);
     }
   }
 
   async getDatoByIdCx({ id, qR }: GetGenericoByIdProp): Promise<EmpresaRetorno> {
     try {
       const empresa = await this.getEmpresaById({ id, qR });
-      if (!empresa) throw new NotFoundException(`No existe la empresa con id buscado`);
+      if (!empresa) throw new NotFoundException(`No existe la fotocopiadora con id buscado`);
       return toRespuestaEmpresa({ ...empresa });
     } catch (er) {
-      throw this.erroresService.handleExceptions(er, `Error al intentar leer la empresa ${id} desde vw_empresa_completa`);
+      throw this.erroresService.handleExceptions(er, `Error al intentar leer la fotocopiadora ${id} desde vw_empresa_completa`);
     }
   }
 
@@ -132,12 +132,12 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
     } catch (er) {
       throw this.erroresService.handleExceptions(
         er,
-        `Error al intentar crear la empresa ${dto.nombre}`,
+        `Error al intentar crear la fotocopiadora ${dto.nombre}`,
         {
           mensajesPorConstraint: {
-            uq_empresa_email: 'Ya existe una empresa registrada con ese email.',
-            uq_empresa_nombre: 'Ya existe una empresa registrada con ese nombre.',
-            uq_empresa_telefono: 'Ya existe una empresa registrada con ese telefono.',
+            uq_empresa_email: 'Ya existe una fotocopiadora registrada con ese email.',
+            uq_empresa_nombre: 'Ya existe una fotocopiadora registrada con ese nombre.',
+            uq_empresa_telefono: 'Ya existe una fotocopiadora registrada con ese telefono.',
           },
         },
       )
@@ -174,12 +174,12 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
       }, newElemento.id, qR);
 
       const retorno = this.remplaceToReturn(newElemento);
-      if (!retorno) throw new NotFoundException(`No se pudo crear la empresa ${dto.nombre}`);
+      if (!retorno) throw new NotFoundException(`No se pudo crear la fotocopiadora ${dto.nombre}`);
       return retorno;
     } catch (error) {
       throw this.erroresService.handleExceptions(
         error,
-        `Error al intentar crear la nueva empresa`,
+        `Error al intentar crear la nueva fotocopiadora`,
       );
     }
   }
@@ -206,7 +206,7 @@ export class EmpresaService extends BaseService<typeof Entidad.EMPRESA, Empresa,
       return { dato: newEmpresa, isQr: true }
 
     } catch (er) {
-      throw this.erroresService.handleExceptions(er, `Error al intentar editar el dato ${dto.telefono || id} en el registro de empresas`)
+      throw this.erroresService.handleExceptions(er, `Error al intentar editar el dato ${dto.telefono || id} en el registro de fotocopiadoras`)
     }
   }
 

@@ -35,7 +35,7 @@ export class EmpresaController extends BaseController<typeof Entidad.EMPRESA, Em
   @HttpCode(200)
   async getEmpresaMia(@Request() req: RequestWithUser): Promise<EmpresaRetorno> {
     const idEmpresa: string | null | undefined = req.user?.idEmpresa;
-    if (!idEmpresa) throw new NotFoundException('El usuario no tiene una empresa asociada');
+    if (!idEmpresa) throw new NotFoundException('El usuario no tiene una fotocopiadora asociada');
 
     return await this.empresaService.getDatoByIdCx({ id: idEmpresa, qR: req.queryRunner });
   }

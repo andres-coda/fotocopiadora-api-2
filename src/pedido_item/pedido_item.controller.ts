@@ -57,7 +57,7 @@ export class PedidoItemController {
     @Query('pagina') paginaQuery: string | undefined,
   ): Promise<RetornoGenericoControllerGet<ItemRetorno>> {
     const id_empresa = req.user.idEmpresa;
-    if (!id_empresa) throw new NotFoundException('No puede acceder a los pedidos porque no pertenece a ninguna empresa')
+    if (!id_empresa) throw new NotFoundException('No puede acceder a los pedidos porque no pertenece a ninguna fotocopiadora')
     const { pagina, limite, offset } = parsearPaginado(paginaQuery, limiteQuery, 1000);
     const items = await this.itemService.getItemByPedido({
       limite,
@@ -86,7 +86,7 @@ export class PedidoItemController {
         @Query('estado') estado: EstadoPedido | undefined = undefined,
   ): Promise<RetornoGenericoControllerGet<ItemRetorno>> {
     const id_empresa = req.user.idEmpresa;
-    if (!id_empresa) throw new NotFoundException('No puede acceder a los pedidos porque no pertenece a ninguna empresa')
+    if (!id_empresa) throw new NotFoundException('No puede acceder a los pedidos porque no pertenece a ninguna fotocopiadora')
     const { pagina, limite, offset } = parsearPaginado(paginaQuery, limiteQuery);
     const items = await this.itemService.getItemsPedidoByLibroId({
       limite,

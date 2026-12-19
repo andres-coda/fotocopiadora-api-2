@@ -73,7 +73,7 @@ export class PrecioEmpresaService {
         datos: datos.map((pe) => this.toRespuesta(pe))
       }
     } catch (er) {
-      throw this.erroresService.handleExceptions(er, 'Error al leer precios de la empresa');
+      throw this.erroresService.handleExceptions(er, 'Error al leer precios de la fotocopiadora');
     }
   }
 
@@ -100,7 +100,7 @@ export class PrecioEmpresaService {
         datos: datos.map((pe) => this.toRespuesta(pe))
       }
     } catch (er) {
-      throw this.erroresService.handleExceptions(er, 'Error al leer precios de la empresa');
+      throw this.erroresService.handleExceptions(er, 'Error al leer precios de la fotocopiadora');
     }
   }
 
@@ -117,7 +117,7 @@ export class PrecioEmpresaService {
 
       const precio = await qR.manager.findOne(PrecioEmpresa, criterio);
 
-      if (!precio) throw new NotFoundException(`No se encontró el precio ${id} para esta empresa`);
+      if (!precio) throw new NotFoundException(`No se encontró el precio ${id} para esta fotocopiadora`);
 
       return precio;
     } catch (er) {
@@ -179,7 +179,7 @@ export class PrecioEmpresaService {
 
       return retorno;
     } catch (er) {
-      throw this.erroresService.handleExceptions(er, 'Error al crear precio de empresa');
+      throw this.erroresService.handleExceptions(er, 'Error al crear precio de la fotocopiadora');
     }
   }
 

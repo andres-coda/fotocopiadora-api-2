@@ -20,7 +20,7 @@ export class StockController {
     @Request() req: RequestWithUser,
   ): Promise<StockRetorno> {
 
-    if(!req.user.idEmpresa) throw new NotFoundException(`No se puede editar el stock del libro ${id}, el usuario requiere estar adherido a una empresa`);
+    if(!req.user.idEmpresa) throw new NotFoundException(`No se puede editar el stock del libro ${id}, el usuario requiere estar adherido a una fotocopiadora`);
     
     const stock = await this.stockService.actualizarStok({
       id,

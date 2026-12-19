@@ -240,7 +240,7 @@ export class LibroController {
     @Body() dto: DtoLibroExtraEditar,
     @Request() req: RequestWithUser,
   ): Promise<LibroRetorno> {
-    if (!req.user.idEmpresa) throw new NotFoundException('No puede editar el libro porque no tiene acceso a la empresa');
+    if (!req.user.idEmpresa) throw new NotFoundException('No puede editar el libro porque no tiene acceso a la fotocopiadora');
     const libro = await this.libroService.updateLibroExtra({
       id: idLibro,
       dto,

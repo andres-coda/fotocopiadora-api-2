@@ -3,7 +3,7 @@ import { DtoBaseRetorno } from "@src/base/dto/baseRetorno.dto";
 import { IsEmail, IsNotEmpty, IsOptional, IsPhoneNumber, IsString, Length } from "class-validator";
 
 export class DtoEmpresaCrear extends BaseDto {
-  @IsNotEmpty({message: 'Debe proporcionar un nombre para la empresa'})
+  @IsNotEmpty({message: 'Debe proporcionar un nombre para la fotocopiadora'})
   @IsString({ message: 'El nombre debe ser un texto' })
   @Length(1, 50, { message: 'El nombre no debe tener mas de 50 caracteres' })
   nombre!: string;
