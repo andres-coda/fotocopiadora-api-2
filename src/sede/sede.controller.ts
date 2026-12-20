@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Put, Query, Request, UseGuards } from '@nestjs/common';
 import { BaseController } from '../base/base.controller';
 import { Entidad } from '../gateway/dto/gatewayDto.dto';
 import { Sede } from './entity/sede.entity';
@@ -7,6 +7,7 @@ import { DtoSedeEditar } from './dto/sedeEditar.dto';
 import { SedeService } from './sede.service';
 import { SEDE_RELATIONS, SEDE_SELECTED } from './default/relacion';
 import { AdminGuard } from '@src/auth/guard/admin.guard';
+import { SuperAdminGuard } from '@src/auth/guard/superAdmin.guard';
 import type { RequestWithUser } from '@src/auth/dto/RequestWhitUser.interface';
 import { CreateProp, DeletProp, EditarElementoControllerProp, RetornoGet } from '@src/base/interface/base.interface';
 import { RetornoGenericoServiceGet } from '@src/interface/general.interface';
@@ -32,6 +33,23 @@ export class SedeController extends BaseController<typeof Entidad.SEDE, Sede, Dt
       qR: req.queryRunner
     });
 
+    return datoRetorno.datos;
+  }
+
+  @Get('empresa/:id')
+  @HttpCode(200)
+  @UseGuards(SuperAdminGuard)
+  async getSedesByEmpresa(
+    @Param('id') id: string,
+    @Request() req: RequestWithUser,
+  ): Promise<SedeRetorno[]> {
+    if (!id) throw new NotFoundException('Requiere seleccionar una fotocopiadora para obtener sus sedes');
+    const datoRetorno = await this.sedeService.getSedesByEmpresa({
+      id,
+      qR: req.queryRunner,
+      limite: 1000,
+      offset: 0,
+    });
     return datoRetorno.datos;
   }
 

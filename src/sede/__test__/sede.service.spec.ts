@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
-import { DataSource, EntityManager, QueryRunner, Repository } from 'typeorm';
+import { DataSource, EntityManager, FindManyOptions, QueryRunner, Repository } from 'typeorm';
 import { Sede } from '../entity/sede.entity';
+import { SedeRetorno } from '../retorno/sede.retorno';
 import { SedeService } from '../sede.service';
 import { ErroresService } from '@src/error/error.service';
 import { GatewayGateway } from '@src/gateway/gateway.gateway';
@@ -23,11 +24,15 @@ describe('SedeService', () => {
   let repo: jest.Mocked<Repository<Sede>>;
   let qr: jest.Mocked<QueryRunner>;
   let manager: jest.Mocked<EntityManager>;
+  let findAndCount: jest.Mock<(entity: unknown, options?: FindManyOptions<Sede>) => Promise<[Sede[], number]>>;
 
   beforeEach(async () => {
     const qrMock = createMockQueryRunner<Sede>();
     qr = qrMock.qr;
     manager = qrMock.manager;
+    // createMockQueryRunner no incluye findAndCount: lo exponemos en el manager compartido.
+    findAndCount = jest.fn();
+    (manager as unknown as { findAndCount: typeof findAndCount }).findAndCount = findAndCount;
     repo = createMockRepository<Sede>();
 
     const module: TestingModule = await Test.createTestingModule({
@@ -45,6 +50,56 @@ describe('SedeService', () => {
   });
 
   afterEach(() => { jest.restoreAllMocks(); });
+
+  describe('getSedesByEmpresa', () => {
+    it('debería listar las sedes activas de la fotocopiadora con los filtros y la paginación', async () => {
+      const sedeA = { ...mockSede, id: 'sede-a', nombre: 'Sede A', idEmpresa: 'emp-a', deleted: false } as Sede;
+      const sedeB = { ...mockSede, id: 'sede-b', nombre: 'Sede B', idEmpresa: 'emp-a', deleted: false } as Sede;
+      findAndCount.mockResolvedValue([[sedeA, sedeB], 2]);
+
+      const resultado = await service.getSedesByEmpresa({
+        id: 'emp-a',
+        qR: qr,
+        limite: 1000,
+        offset: 0,
+      });
+
+      expect(findAndCount).toHaveBeenCalledWith(Sede, {
+        take: 1000,
+        skip: 0,
+        where: { deleted: false, idEmpresa: 'emp-a' },
+      });
+      expect(resultado.total).toBe(2);
+      expect(resultado.datos).toHaveLength(2);
+      expect(resultado.datos[0]).toBeInstanceOf(SedeRetorno);
+      expect(resultado.datos[0]).toMatchObject({
+        id: 'sede-a',
+        nombre: 'Sede A',
+        idEmpresa: 'emp-a',
+        deleted: false,
+      });
+      expect(resultado.datos[1]).toMatchObject({
+        id: 'sede-b',
+        nombre: 'Sede B',
+        idEmpresa: 'emp-a',
+        deleted: false,
+      });
+    });
+
+    it('debería delegar el error a erroresService', async () => {
+      const error = new Error('boom');
+      findAndCount.mockRejectedValue(error);
+
+      await expect(
+        service.getSedesByEmpresa({ id: 'emp-a', qR: qr, limite: 1000, offset: 0 }),
+      ).rejects.toThrow(error);
+
+      expect(mockErrores.handleExceptions).toHaveBeenCalledWith(
+        error,
+        'Error al intentar leer las sedes de la fotocopiadora emp-a',
+      );
+    });
+  });
 
   describe('createDato', () => {
     it('debería crear una sede nueva (sin QueryRunner)', async () => {

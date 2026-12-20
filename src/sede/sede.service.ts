@@ -15,6 +15,10 @@ import { DtoBaseRetorno } from '../base/dto/baseRetorno.dto';
 import { GetGenericoProp, RetornoGenericoServiceGet } from '@src/interface/general.interface';
 import { SedeRetorno } from './retorno/sede.retorno';
 
+interface GetSedesByEmpresaProp extends GetGenericoProp {
+  id: string;
+}
+
 @Injectable()
 export class SedeService extends BaseService<typeof Entidad.SEDE, Sede, DtoSedeCrear, DtoSedeEditar> {
   constructor(
@@ -46,6 +50,35 @@ export class SedeService extends BaseService<typeof Entidad.SEDE, Sede, DtoSedeC
       }
     } catch (er) {
       throw this.erroresService.handleExceptions(er, `Error al intentar leer los datos eliminados y no eliminados de sede`)
+    }
+  }
+
+  async getSedesByEmpresa({ id, qR, limite, offset }: GetSedesByEmpresaProp): Promise<RetornoGenericoServiceGet<SedeRetorno>> {
+    try {
+      const criterio: FindManyOptions = {
+        take: limite ?? 20,
+        skip: Number(offset) > 0 ? Number(offset) : 0,
+        // El super_admin tiene alcance global por RLS; acotamos por empresa
+        // y excluimos las sedes dadas de baja para el selector del perfil.
+        where: {
+          deleted: false,
+          idEmpresa: id
+        }
+      }
+
+      const [datos, total] = await qR.manager.findAndCount(Sede, criterio);
+
+      const retorno: SedeRetorno[] = (datos ?? []).flatMap(e => {
+        const sede = this.remplaceToReturn(e);
+        return sede ? [sede] : [];
+      });
+
+      return {
+        total,
+        datos: retorno,
+      }
+    } catch (er) {
+      throw this.erroresService.handleExceptions(er, `Error al intentar leer las sedes de la fotocopiadora ${id}`)
     }
   }
 
