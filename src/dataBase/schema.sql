@@ -3137,8 +3137,7 @@ CREATE TABLE public.password_reset (
     intentos integer DEFAULT 0 NOT NULL,
     usado boolean DEFAULT false NOT NULL,
     fecha_creacion timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    CONSTRAINT pk_password_reset PRIMARY KEY (id),
-    CONSTRAINT fk_password_reset_usuario FOREIGN KEY (id_usuario) REFERENCES public.usuario(id) ON DELETE CASCADE
+    CONSTRAINT pk_password_reset PRIMARY KEY (id)
 );
 
 CREATE INDEX ix_password_reset_usuario ON public.password_reset USING btree (id_usuario, fecha_creacion DESC);
@@ -3615,7 +3614,12 @@ ALTER TABLE ONLY public.usuario
 ALTER TABLE ONLY public.usuario
     ADD CONSTRAINT uk_email UNIQUE (email);
 
-
+ALTER TABLE ONLY public.password_reset
+    ADD CONSTRAINT fk_password_reset_usuario
+    FOREIGN KEY (id_usuario)
+    REFERENCES public.usuario(id)
+    ON DELETE CASCADE;
+    
 --
 -- Name: precio uq_abreviatura; Type: CONSTRAINT; Schema: public; Owner: -
 --
